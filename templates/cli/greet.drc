@@ -1,0 +1,52 @@
+// A command-line tool: flags are read into a record with std.cli.
+//
+//   drics run greet.drc -- Ada --times 2 --shout
+//   drics run greet.drc -- --help
+import std.cli
+
+type Opts {
+    name: Str
+    times: Option<Int>
+    shout: Bool
+}
+
+// Pure: the whole greeting is built without printing, so it is easy to test.
+fn greeting(o: Opts) -> List<Str> {
+    let n = o.times.unwrap_or(1)
+    let text = if o.shout { "HELLO, ${o.name.upper()}!" } else { "Hello, ${o.name}." }
+    let mut out: List<Str> = []
+    for _ in range(0, n) {
+        out = out + [text]
+    }
+    out
+}
+
+fn main() uses Io, Env {
+    match cli.decode(args()) {
+        Ok(o) => {
+            for line in greeting(o) {
+                print(line)
+            }
+        },
+        Err(msg) => {
+            print(msg)
+            exit(2)
+        },
+    }
+}
+
+test "one greeting by default" {
+    expect greeting(Opts { name: "Ada", times: None, shout: false }) == ["Hello, Ada."]
+}
+
+test "shouting and repeating" {
+    expect greeting(Opts { name: "ada", times: Some(2), shout: true }) == [
+        "HELLO, ADA!",
+        "HELLO, ADA!",
+    ]
+}
+
+test "flags are decoded into the record" {
+    let o: Result<Opts, Str> = cli.decode(["Ada", "--times", "3"])
+    expect o == Ok(Opts { name: "Ada", times: Some(3), shout: false })
+}

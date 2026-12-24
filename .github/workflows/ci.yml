@@ -1,0 +1,27 @@
+name: ci
+# Builds drics from the latest main and tests every project here, so a change to the language
+# that breaks real code shows up. Also runs every day, and by hand.
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: drics-lang/drics
+          path: drics
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.97.1
+      - name: Build drics
+        run: cargo build --release --manifest-path drics/Cargo.toml
+      - name: Test every project
+        run: DRICS=$PWD/drics/target/release/drics scripts/test-all.sh

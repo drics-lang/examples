@@ -1,0 +1,38 @@
+// A library: pure functions with contracts and tests, and no effects at all.
+// Other programs use it with `import money`.
+//
+//   drics test money.drc
+//   drics test money.drc --props     # generate inputs and check the contracts
+
+// Cents as text: 1205 is "$12.05".
+pub fn format(cents: Int) -> Str
+    requires cents >= 0
+{
+    let c = cents % 100
+    let pad = if c < 10 { "0" } else { "" }
+    "$${cents / 100}.${pad}${c}"
+}
+
+// Splits `total` into `parts` shares that differ by at most one cent and add up to `total`.
+pub fn split(total: Int, parts: Int) -> List<Int>
+    requires total >= 0 and parts > 0 and parts <= 1000
+    ensures result.len() == parts
+{
+    let base = total / parts
+    let extra = total % parts
+    let mut out: List<Int> = []
+    for i in range(0, parts) {
+        out = out + [if i < extra { base + 1 } else { base }]
+    }
+    out
+}
+
+test "format pads the cents" {
+    expect format(1205) == "$12.05"
+    expect format(7) == "$0.07"
+}
+
+test "split shares the remainder" {
+    expect split(1000, 3) == [334, 333, 333]
+    expect split(0, 2) == [0, 0]
+}

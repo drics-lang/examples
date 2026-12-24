@@ -1,0 +1,4 @@
+[package]
+name = "greet"
+version = "0.1.0"
+effects = ["Io", "Env"]

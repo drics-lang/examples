@@ -1,0 +1,62 @@
+// Counts lines, words and the most common words of a text file.
+//
+//   drics run wc.drc --allow Io,Env,File.read:. -- sample.txt
+//
+// The `--allow` grant lets the program read only the current folder: try another path and
+// Drics stops it with R015.
+
+type Counts {
+    lines: Int
+    words: Int
+    top: List<(Str, Int)>
+}
+
+// Pure: the counting never touches the file system, so the tests need no files.
+fn count(text: Str, n: Int) -> Counts {
+    let mut freq: Map<Str, Int> = Map()
+    let mut words = 0
+    let lines = text.lines()
+    for line in lines {
+        for w in line.lower().split(" ") {
+            let word = w.trim()
+            if word != "" {
+                words += 1
+                freq[word] = freq.get_or(word, 0) + 1
+            }
+        }
+    }
+    let pairs = freq.entries().sort_by(fn(p) { (-p.1, p.0) })
+    Counts { lines: lines.len(), words: words, top: pairs.take(n) }
+}
+
+fn main() uses Io, File, Env {
+    let a = args()
+    if a.len() != 1 {
+        print("usage: wc.drc -- FILE")
+        exit(2)
+    }
+    match read_file(a[0]) {
+        Ok(text) => {
+            let c = count(text, 3)
+            print("${c.lines} lines, ${c.words} words")
+            for (w, k) in c.top {
+                print("  ${w}: ${k}")
+            }
+        },
+        Err(e) => {
+            print("cannot read ${a[0]}: ${e}")
+            exit(1)
+        },
+    }
+}
+
+test "counts lines and words" {
+    let c = count("a b\nb c b\n", 2)
+    expect c.lines == 2
+    expect c.words == 5
+    expect c.top == [("b", 3), ("a", 1)]
+}
+
+test "an empty text has no words" {
+    expect count("", 3).words == 0
+}
