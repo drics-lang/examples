@@ -1,0 +1,5 @@
+# GitHub's language bar (Linguist) does not know Drics yet, so it skips .drc files and
+# showed the one helper script as "Shell 100%". Leave the script out of the count until Drics
+# is added to Linguist (drics-lang/drics, the roadmap).
+scripts/*.sh linguist-detectable=false
+*.drc text eol=lf
